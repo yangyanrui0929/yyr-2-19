@@ -1,5 +1,47 @@
 // ??????????????????????????????
 const GameData = {
+    repairTypes: [
+        {
+            id: 'temporary',
+            name: '🔧 临时加固',
+            desc: '快速处理，零件消耗少，但次日可能反弹',
+            partsMultiplier: 0.5,
+            fatigueMultiplier: 0.6,
+            conditionBoost: 0.6,
+            reboundChance: 0.7,
+            reboundAmount: 0.5,
+            wearReduction: 0,
+            riskReduction: 0.1,
+            efficiencyBoost: 0.3
+        },
+        {
+            id: 'standard',
+            name: '🛠️ 标准维修',
+            desc: '均衡方案，可靠修复，无明显副作用',
+            partsMultiplier: 1.0,
+            fatigueMultiplier: 1.0,
+            conditionBoost: 1.0,
+            reboundChance: 0.15,
+            reboundAmount: 0.2,
+            wearReduction: 0.3,
+            riskReduction: 0.4,
+            efficiencyBoost: 0.7
+        },
+        {
+            id: 'overhaul',
+            name: '⚙️ 彻底维护',
+            desc: '深度检修，消耗多但能降低未来损耗，效率高',
+            partsMultiplier: 1.8,
+            fatigueMultiplier: 1.6,
+            conditionBoost: 1.3,
+            reboundChance: 0.02,
+            reboundAmount: 0.1,
+            wearReduction: 0.8,
+            riskReduction: 0.9,
+            efficiencyBoost: 1.2
+        }
+    ],
+
     programTypes: [
         { id: 'music', name: '🎵 音乐节目', effects: { morale: 5, noise: 3, fatigue: -2 }, power: 5, desc: '播放轻松音乐' },
         { id: 'news', name: '📰 新闻播报', effects: { morale: 3, rumor: -5, trust: 5 }, power: 8, desc: '播报真实新闻' },
@@ -108,11 +150,11 @@ const GameData = {
     ],
 
     equipmentList: [
-        { id: 'transmitter', name: '📡 主发射器', condition: 85, maxCondition: 100, repairCost: 3, repairTime: 2, effect: '广播范围' },
-        { id: 'antenna', name: '📶 信号天线', condition: 70, maxCondition: 100, repairCost: 2, repairTime: 1, effect: '信号强度' },
-        { id: 'generator', name: '🔋 备用发电机', condition: 90, maxCondition: 100, repairCost: 4, repairTime: 2, effect: '电力供应' },
-        { id: 'mixer', name: '🎚️ 音频控制台', condition: 75, maxCondition: 100, repairCost: 2, repairTime: 1, effect: '音质效果' },
-        { id: 'ups', name: '🔌 UPS电源', condition: 65, maxCondition: 100, repairCost: 3, repairTime: 1, effect: '电力稳定' }
+        { id: 'transmitter', name: '📡 主发射器', condition: 85, maxCondition: 100, repairCost: 3, repairTime: 2, effect: '广播范围', lastRepairType: null, lastRepairedBy: null, broadcastEfficiency: 85, recurrenceRisk: 15, wearFactor: 1.0, repairHistory: [] },
+        { id: 'antenna', name: '📶 信号天线', condition: 70, maxCondition: 100, repairCost: 2, repairTime: 1, effect: '信号强度', lastRepairType: null, lastRepairedBy: null, broadcastEfficiency: 70, recurrenceRisk: 30, wearFactor: 1.0, repairHistory: [] },
+        { id: 'generator', name: '🔋 备用发电机', condition: 90, maxCondition: 100, repairCost: 4, repairTime: 2, effect: '电力供应', lastRepairType: null, lastRepairedBy: null, broadcastEfficiency: 90, recurrenceRisk: 10, wearFactor: 1.0, repairHistory: [] },
+        { id: 'mixer', name: '🎚️ 音频控制台', condition: 75, maxCondition: 100, repairCost: 2, repairTime: 1, effect: '音质效果', lastRepairType: null, lastRepairedBy: null, broadcastEfficiency: 75, recurrenceRisk: 25, wearFactor: 1.0, repairHistory: [] },
+        { id: 'ups', name: '🔌 UPS电源', condition: 65, maxCondition: 100, repairCost: 3, repairTime: 1, effect: '电力稳定', lastRepairType: null, lastRepairedBy: null, broadcastEfficiency: 65, recurrenceRisk: 35, wearFactor: 1.0, repairHistory: [] }
     ],
 
     districts: [

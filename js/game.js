@@ -53,6 +53,7 @@ class UndergroundRadioGame {
                 repairDone: [],
                 rumorSuppressDone: []
             },
+            selectedRepairType: 'standard',
             gameOver: false
         };
     }
@@ -139,6 +140,9 @@ class UndergroundRadioGame {
         document.getElementById('doRepairBtn').addEventListener('click', () => this.doRepair());
         document.getElementById('suppressRumorBtn').addEventListener('click', () => this.suppressRumor());
 
+        document.getElementById('repairEquipment').addEventListener('change', () => this.updateRepairPreview());
+        document.getElementById('repairSurvivor').addEventListener('change', () => this.updateRepairPreview());
+
         ['power', 'noise', 'rumor', 'fatigue', 'morale'].forEach(stat => {
             const slider = document.getElementById(stat + 'ThresholdSlider');
             const valSpan = document.getElementById(stat + 'ThresholdVal');
@@ -172,6 +176,8 @@ class UndergroundRadioGame {
         this.renderSchedule();
         this.renderBroadcasts();
         this.renderEquipment();
+        this.renderRepairTypes();
+        this.updateRepairPreview();
         this.renderRumors();
         this.renderSettlements();
         this.renderThresholds();
@@ -332,6 +338,17 @@ class UndergroundRadioGame {
             !this.gameState.selectedBroadcast || this.gameState.todayActions.broadcastDone;
     }
 
+    getRepairTypeName(typeId) {
+        const type = GameData.repairTypes.find(t => t.id === typeId);
+        return type ? type.name : '无记录';
+    }
+
+    getRiskLevel(risk) {
+        if (risk <= 15) return { text: '低', class: 'risk-low', color: '#2ecc71' };
+        if (risk <= 40) return { text: '中', class: 'risk-medium', color: '#f39c12' };
+        return { text: '高', class: 'risk-high', color: '#e74c3c' };
+    }
+
     renderEquipment() {
         const container = document.getElementById('equipmentList');
         const select = document.getElementById('repairEquipment');
@@ -351,6 +368,11 @@ class UndergroundRadioGame {
             if (eq.condition <= 30) barColor = '#e74c3c';
             else if (eq.condition <= 60) barColor = '#f39c12';
 
+            const risk = this.getRiskLevel(eq.recurrenceRisk);
+            const lastRepairType = eq.lastRepairType ? this.getRepairTypeName(eq.lastRepairType) : '—';
+            const lastRepairedBy = eq.lastRepairedBy || '—';
+            const wearReduction = Math.round((1 - eq.wearFactor) * 100);
+
             item.innerHTML = `
                 <div class="equipment-header">
                     <span class="equipment-name">${eq.name}</span>
@@ -359,8 +381,31 @@ class UndergroundRadioGame {
                 <div class="equipment-bar">
                     <div class="equipment-bar-fill" style="width:${eq.condition}%; background:${barColor}"></div>
                 </div>
-                <div style="font-size:11px; color:#888; margin-top:5px">
-                    影响: ${eq.effect} | 维修: 🔧${eq.repairCost}零件 | 修复: +${25}%
+                <div class="equipment-details">
+                    <div class="detail-row">
+                        <span class="detail-label">📡 广播效率</span>
+                        <span class="detail-value efficiency">${eq.broadcastEfficiency}%</span>
+                    </div>
+                    <div class="detail-row">
+                        <span class="detail-label">⚠️ 复发风险</span>
+                        <span class="detail-value ${risk.class}" style="color:${risk.color}">${risk.text} (${eq.recurrenceRisk}%)</span>
+                    </div>
+                    <div class="detail-row">
+                        <span class="detail-label">🔩 耐磨加成</span>
+                        <span class="detail-value wear">${wearReduction > 0 ? '-' + wearReduction + '%损耗' : '标准'}</span>
+                    </div>
+                    <div class="detail-row">
+                        <span class="detail-label">🔧 上次维修</span>
+                        <span class="detail-value">${lastRepairType}</span>
+                    </div>
+                    <div class="detail-row">
+                        <span class="detail-label">👤 维修人员</span>
+                        <span class="detail-value">${lastRepairedBy}</span>
+                    </div>
+                </div>
+                <div class="equipment-footer">
+                    <span>影响: ${eq.effect}</span>
+                    <span>基础消耗: 🔧${eq.repairCost}零件</span>
                 </div>
             `;
             container.appendChild(item);
@@ -372,6 +417,147 @@ class UndergroundRadioGame {
                 select.appendChild(option);
             }
         });
+    }
+
+    renderRepairTypes() {
+        const container = document.getElementById('repairTypeOptions');
+        if (!container) return;
+        
+        container.innerHTML = '';
+
+        GameData.repairTypes.forEach(type => {
+            const card = document.createElement('div');
+            card.className = 'repair-type-card';
+            if (this.gameState.selectedRepairType === type.id) {
+                card.classList.add('selected');
+            }
+            if (type.id === 'temporary') card.classList.add('repair-temp');
+            if (type.id === 'standard') card.classList.add('repair-standard');
+            if (type.id === 'overhaul') card.classList.add('repair-overhaul');
+
+            const reboundPct = Math.round(type.reboundChance * 100);
+            const wearReductPct = Math.round(type.wearReduction * 100);
+
+            card.innerHTML = `
+                <div class="repair-type-header">
+                    <span class="repair-type-name">${type.name}</span>
+                </div>
+                <div class="repair-type-desc">${type.desc}</div>
+                <div class="repair-type-stats">
+                    <span>🔧 ×${type.partsMultiplier}</span>
+                    <span>😴 ×${type.fatigueMultiplier}</span>
+                    <span>📈 +${Math.round(type.conditionBoost * 100)}%</span>
+                </div>
+                <div class="repair-type-effects">
+                    <span class="effect-mini" title="反弹概率">反弹${reboundPct}%</span>
+                    <span class="effect-mini" title="耐磨加成">耐磨${wearReductPct}%</span>
+                </div>
+            `;
+            
+            card.addEventListener('click', () => {
+                this.gameState.selectedRepairType = type.id;
+                this.renderRepairTypes();
+                this.updateRepairPreview();
+            });
+            
+            container.appendChild(card);
+        });
+    }
+
+    calculateRepairCosts(equipment, repairType, survivor) {
+        const type = GameData.repairTypes.find(t => t.id === repairType);
+        const baseParts = equipment.repairCost;
+        const actualParts = Math.max(1, Math.ceil(baseParts * type.partsMultiplier));
+        
+        const baseFatigue = 20;
+        const actualFatigue = Math.ceil(baseFatigue * type.fatigueMultiplier);
+        
+        const skillBonus = survivor && survivor.skill === '维修' ? 15 : 0;
+        const baseCondition = 25;
+        const conditionGain = Math.round((baseCondition + skillBonus) * type.conditionBoost);
+        
+        const efficiencyGain = Math.round(conditionGain * type.efficiencyBoost);
+        
+        const riskReduction = Math.round(50 * type.riskReduction);
+        
+        return {
+            parts: actualParts,
+            fatigue: actualFatigue,
+            condition: conditionGain,
+            efficiency: efficiencyGain,
+            riskReduction: riskReduction,
+            wearReduction: type.wearReduction,
+            reboundChance: type.reboundChance,
+            reboundAmount: type.reboundAmount
+        };
+    }
+
+    updateRepairPreview() {
+        const preview = document.getElementById('repairPreview');
+        const eqId = document.getElementById('repairEquipment').value;
+        const survivorId = document.getElementById('repairSurvivor').value;
+        const repairType = this.gameState.selectedRepairType;
+        
+        if (!preview) return;
+
+        if (!eqId || !survivorId || !repairType) {
+            preview.innerHTML = '<p style="color:#888; text-align:center; padding:10px">请选择设备、维修人员和维修方案</p>';
+            document.getElementById('doRepairBtn').disabled = true;
+            return;
+        }
+
+        const equipment = this.gameState.equipment.find(e => e.id === eqId);
+        const survivor = this.gameState.survivors.find(s => s.id === survivorId);
+        const type = GameData.repairTypes.find(t => t.id === repairType);
+        
+        if (!equipment || !survivor || !type) {
+            preview.innerHTML = '<p style="color:#888; text-align:center; padding:10px">请选择设备、维修人员和维修方案</p>';
+            document.getElementById('doRepairBtn').disabled = true;
+            return;
+        }
+
+        const costs = this.calculateRepairCosts(equipment, repairType, survivor);
+        const partsAvailable = this.gameState.resources.parts >= costs.parts;
+        
+        const reboundPct = Math.round(costs.reboundChance * 100);
+        const wearPct = Math.round(costs.wearReduction * 100);
+        
+        let tagsHtml = '';
+        if (costs.condition) {
+            tagsHtml += `<span class="effect-tag positive">耐久 +${costs.condition}%</span>`;
+        }
+        if (costs.efficiency) {
+            tagsHtml += `<span class="effect-tag positive">效率 +${costs.efficiency}%</span>`;
+        }
+        if (costs.riskReduction) {
+            tagsHtml += `<span class="effect-tag positive">风险 -${costs.riskReduction}%</span>`;
+        }
+        tagsHtml += `<span class="effect-tag ${partsAvailable ? 'negative' : 'negative'}" style="${!partsAvailable ? 'border:2px solid #e74c3c' : ''}">🔧 -${costs.parts}</span>`;
+        tagsHtml += `<span class="effect-tag negative">😴 ${survivor.name} +${costs.fatigue}</span>`;
+        
+        if (reboundPct > 20) {
+            tagsHtml += `<span class="effect-tag negative">反弹${reboundPct}%</span>`;
+        } else {
+            tagsHtml += `<span class="effect-tag positive">反弹${reboundPct}%</span>`;
+        }
+        
+        if (wearPct > 0) {
+            tagsHtml += `<span class="effect-tag positive">耐磨+${wearPct}%</span>`;
+        }
+
+        preview.innerHTML = `
+            <div class="repair-preview-header">
+                <strong>${equipment.name}</strong> + <strong>${survivor.name}</strong> [${survivor.skill}]
+                ${survivor.skill === '维修' ? '<span class="skill-badge">✨ 专业加成</span>' : ''}
+            </div>
+            <div class="repair-preview-type">方案: ${type.name}</div>
+            <div class="repair-preview-effects">
+                ${tagsHtml}
+            </div>
+            ${!partsAvailable ? '<div class="preview-warning">⚠️ 零件不足！需要 ' + costs.parts + ' 个，当前只有 ' + this.gameState.resources.parts + ' 个</div>' : ''}
+        `;
+
+        document.getElementById('doRepairBtn').disabled = !partsAvailable;
     }
 
     renderRumors() {
@@ -589,34 +775,79 @@ class UndergroundRadioGame {
     doRepair() {
         const eqId = document.getElementById('repairEquipment').value;
         const survivorId = document.getElementById('repairSurvivor').value;
+        const repairType = this.gameState.selectedRepairType;
         
-        if (!eqId || !survivorId) return;
+        if (!eqId || !survivorId || !repairType) return;
 
         const equipment = this.gameState.equipment.find(e => e.id === eqId);
         const survivor = this.gameState.survivors.find(s => s.id === survivorId);
+        const type = GameData.repairTypes.find(t => t.id === repairType);
         
-        if (!equipment || !survivor) return;
+        if (!equipment || !survivor || !type) return;
 
-        if (this.gameState.resources.parts < equipment.repairCost) {
+        const costs = this.calculateRepairCosts(equipment, repairType, survivor);
+
+        if (this.gameState.resources.parts < costs.parts) {
             this.showEvent('零件不足', '没有足够的零件进行维修！', [{ text: '🔧零件不足', type: 'negative' }]);
             return;
         }
 
-        this.gameState.resources.parts -= equipment.repairCost;
+        this.gameState.resources.parts -= costs.parts;
         
-        const repairBonus = survivor.skill === '维修' ? 15 : 0;
-        const repairAmount = 25 + repairBonus;
-        equipment.condition = Math.min(100, equipment.condition + repairAmount);
+        const oldCondition = equipment.condition;
+        equipment.condition = Math.min(100, equipment.condition + costs.condition);
+        const actualConditionGain = equipment.condition - oldCondition;
         
-        survivor.fatigue += 20;
+        equipment.broadcastEfficiency = Math.min(100, equipment.broadcastEfficiency + costs.efficiency);
+        equipment.recurrenceRisk = Math.max(0, equipment.recurrenceRisk - costs.riskReduction);
+        
+        if (costs.wearReduction > 0) {
+            equipment.wearFactor = Math.max(0.2, equipment.wearFactor * (1 - costs.wearReduction * 0.5));
+        }
+        
+        equipment.lastRepairType = repairType;
+        equipment.lastRepairedBy = survivor.name;
+        
+        equipment.repairHistory.push({
+            day: this.gameState.day,
+            type: repairType,
+            by: survivor.name,
+            conditionGain: actualConditionGain,
+            partsUsed: costs.parts
+        });
+        
+        survivor.fatigue += costs.fatigue;
         survivor.task = `维修 ${equipment.name}`;
         
         this.gameState.todayActions.repairDone.push(eqId);
 
-        this.showEvent('维修完成', `${survivor.name} 完成了 ${equipment.name} 的维修工作！`, [
-            { text: `🔧 ${equipment.name} +${repairAmount}%`, type: 'positive' },
-            { text: `😴 ${survivor.name} 疲劳 +20`, type: 'negative' }
-        ]);
+        const effectTags = [
+            { text: `🔧 耐久 +${actualConditionGain}%`, type: 'positive' },
+            { text: `📡 效率 +${costs.efficiency}%`, type: 'positive' },
+        ];
+        
+        if (costs.riskReduction > 0) {
+            effectTags.push({ text: `⚠️ 风险 -${costs.riskReduction}%`, type: 'positive' });
+        }
+        
+        const wearReductPct = Math.round(costs.wearReduction * 100);
+        if (wearReductPct > 0) {
+            effectTags.push({ text: `🔩 耐磨 +${wearReductPct}%`, type: 'positive' });
+        }
+        
+        effectTags.push({ text: `🔧 -${costs.parts}零件`, type: 'negative' });
+        effectTags.push({ text: `😴 ${survivor.name} +${costs.fatigue}`, type: 'negative' });
+        
+        const reboundPct = Math.round(costs.reboundChance * 100);
+        if (costs.reboundChance > 0.3) {
+            effectTags.push({ text: `⚠️ 反弹${reboundPct}%`, type: 'negative' });
+        }
+
+        this.showEvent(
+            `${type.name}完成`, 
+            `${survivor.name} 使用【${type.name}】方案完成了 ${equipment.name} 的维修工作！\n${type.desc}`, 
+            effectTags
+        );
 
         this.renderAll();
     }
@@ -790,9 +1021,47 @@ class UndergroundRadioGame {
 
         this.generateDailyRumors();
 
+        let reboundEffects = [];
         this.gameState.equipment.forEach(eq => {
-            eq.condition = Math.max(0, eq.condition - 3);
+            const baseWear = 3;
+            const actualWear = Math.max(1, Math.round(baseWear * eq.wearFactor));
+            const oldCondition = eq.condition;
+            eq.condition = Math.max(0, eq.condition - actualWear);
+            
+            if (eq.broadcastEfficiency > eq.condition) {
+                eq.broadcastEfficiency = Math.max(eq.broadcastEfficiency - Math.ceil(actualWear * 0.8), eq.condition);
+            }
+            
+            if (eq.recurrenceRisk < 80) {
+                eq.recurrenceRisk = Math.min(100, eq.recurrenceRisk + Math.round(actualWear * 1.5));
+            }
+            
+            if (eq.wearFactor < 1.0) {
+                eq.wearFactor = Math.min(1.0, eq.wearFactor + 0.05);
+            }
+            
+            if (eq.lastRepairType && this.gameState.todayActions.repairDone.includes(eq.id)) {
+                const lastRepairType = GameData.repairTypes.find(t => t.id === eq.lastRepairType);
+                if (lastRepairType && Math.random() < lastRepairType.reboundChance) {
+                    const maxRebound = Math.round((eq.condition - oldCondition + actualWear) * lastRepairType.reboundAmount);
+                    const reboundAmount = Math.max(1, Math.round(Math.random() * maxRebound));
+                    const finalCondition = eq.condition;
+                    eq.condition = Math.max(0, finalCondition - reboundAmount);
+                    reboundEffects.push({
+                        name: eq.name,
+                        amount: reboundAmount,
+                        typeName: lastRepairType.name
+                    });
+                }
+            }
         });
+
+        if (reboundEffects.length > 0) {
+            const reboundSummary = reboundEffects.map(r => `${r.name} -${r.amount}%`).join('，');
+            dayEffects.rumor += reboundEffects.length * 3;
+            if (!dayEffects._notes) dayEffects._notes = [];
+            dayEffects._notes.push(`设备反弹: ${reboundSummary}`);
+        }
 
         if (Math.random() < 0.3) {
             this.gameState.resources.parts += Math.floor(Math.random() * 3) + 1;
@@ -818,8 +1087,14 @@ class UndergroundRadioGame {
 
     showSettlementModal(effects, summary) {
         let effectsHtml = '';
+        let notesHtml = '';
+        
         Object.entries(effects).forEach(([stat, value]) => {
-            if (value !== 0) {
+            if (stat === '_notes') {
+                value.forEach(note => {
+                    notesHtml += `<div class="settlement-note">⚠️ ${note}</div>`;
+                });
+            } else if (value !== 0) {
                 const className = value > 0 ? 'positive' : 'negative';
                 const sign = value > 0 ? '+' : '';
                 effectsHtml += `<span class="effect-tag ${className}">${this.getStatName(stat)} ${sign}${value}</span>`;
@@ -827,8 +1102,12 @@ class UndergroundRadioGame {
         });
 
         document.getElementById('modalTitle').textContent = `第 ${this.gameState.day} 天结算 - ${summary}`;
-        document.getElementById('modalText').textContent = '今日运营已结束，以下是今日总结：';
-        document.getElementById('modalEffects').innerHTML = effectsHtml;
+        let textContent = '今日运营已结束，以下是今日总结：';
+        if (notesHtml) {
+            textContent += '\n\n' + '维修反弹提示：昨日临时维修的设备出现了反弹损耗！';
+        }
+        document.getElementById('modalText').textContent = textContent;
+        document.getElementById('modalEffects').innerHTML = effectsHtml + notesHtml;
         document.getElementById('eventModal').classList.add('active');
     }
 

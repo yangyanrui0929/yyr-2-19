@@ -857,3 +857,214 @@ body {
         justify-content: flex-start;
     }
 }
+
+.equipment-details {
+    margin-top: 10px;
+    padding-top: 10px;
+    border-top: 1px dashed rgba(255, 255, 255, 0.1);
+}
+
+.detail-row {
+    display: flex;
+    justify-content: space-between;
+    padding: 4px 0;
+    font-size: 12px;
+}
+
+.detail-label {
+    color: #888;
+}
+
+.detail-value {
+    color: #e0e0e0;
+    font-weight: 500;
+}
+
+.detail-value.efficiency {
+    color: #4ecdc4;
+}
+
+.detail-value.wear {
+    color: #3498db;
+}
+
+.equipment-footer {
+    margin-top: 10px;
+    padding-top: 8px;
+    border-top: 1px dashed rgba(255, 255, 255, 0.08);
+    display: flex;
+    justify-content: space-between;
+    font-size: 11px;
+    color: #666;
+}
+
+.repair-type-select {
+    margin-top: 15px;
+}
+
+.repair-type-select h5 {
+    color: #888;
+    margin-bottom: 10px;
+    font-size: 13px;
+}
+
+.repair-type-options {
+    display: grid;
+    grid-template-columns: repeat(3, 1fr);
+    gap: 10px;
+}
+
+.repair-type-card {
+    padding: 12px;
+    border-radius: 8px;
+    cursor: pointer;
+    transition: all 0.3s;
+    border: 2px solid transparent;
+    background: rgba(255, 255, 255, 0.03);
+}
+
+.repair-type-card:hover {
+    transform: translateY(-2px);
+}
+
+.repair-type-card.selected {
+    box-shadow: 0 0 15px rgba(233, 69, 96, 0.3);
+}
+
+.repair-type-card.repair-temp {
+    border-color: rgba(243, 156, 18, 0.3);
+}
+.repair-type-card.repair-temp.selected {
+    border-color: #f39c12;
+    background: rgba(243, 156, 18, 0.1);
+}
+
+.repair-type-card.repair-standard {
+    border-color: rgba(52, 152, 219, 0.3);
+}
+.repair-type-card.repair-standard.selected {
+    border-color: #3498db;
+    background: rgba(52, 152, 219, 0.1);
+}
+
+.repair-type-card.repair-overhaul {
+    border-color: rgba(46, 204, 113, 0.3);
+}
+.repair-type-card.repair-overhaul.selected {
+    border-color: #2ecc71;
+    background: rgba(46, 204, 113, 0.1);
+}
+
+.repair-type-header {
+    margin-bottom: 6px;
+}
+
+.repair-type-name {
+    font-weight: bold;
+    font-size: 13px;
+    color: #e0e0e0;
+}
+
+.repair-type-desc {
+    font-size: 11px;
+    color: #888;
+    margin-bottom: 8px;
+    line-height: 1.4;
+    min-height: 30px;
+}
+
+.repair-type-stats {
+    display: flex;
+    justify-content: space-between;
+    font-size: 11px;
+    color: #aaa;
+    margin-bottom: 6px;
+}
+
+.repair-type-effects {
+    display: flex;
+    gap: 6px;
+    flex-wrap: wrap;
+}
+
+.effect-mini {
+    padding: 2px 6px;
+    border-radius: 10px;
+    font-size: 10px;
+    background: rgba(255, 255, 255, 0.08);
+    color: #bbb;
+}
+
+.repair-preview {
+    margin-top: 15px;
+    background: rgba(0, 0, 0, 0.3);
+    border: 1px dashed #666;
+    border-radius: 8px;
+    padding: 12px;
+}
+
+.repair-preview-header {
+    font-size: 14px;
+    margin-bottom: 6px;
+    color: #e0e0e0;
+}
+
+.skill-badge {
+    background: rgba(46, 204, 113, 0.2);
+    color: #2ecc71;
+    padding: 2px 8px;
+    border-radius: 10px;
+    font-size: 11px;
+    margin-left: 6px;
+}
+
+.repair-preview-type {
+    font-size: 12px;
+    color: #f39c12;
+    margin-bottom: 10px;
+}
+
+.repair-preview-effects {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 6px;
+}
+
+.preview-warning {
+    margin-top: 10px;
+    padding: 8px;
+    background: rgba(231, 76, 60, 0.15);
+    border: 1px solid #e74c3c;
+    border-radius: 4px;
+    color: #e74c3c;
+    font-size: 12px;
+    text-align: center;
+}
+
+.settlement-note {
+    margin-top: 10px;
+    padding: 10px;
+    background: rgba(243, 156, 18, 0.15);
+    border: 1px solid #f39c12;
+    border-radius: 6px;
+    color: #f39c12;
+    font-size: 13px;
+    width: 100%;
+}
+
+.risk-low {
+    font-weight: bold;
+}
+.risk-medium {
+    font-weight: bold;
+}
+.risk-high {
+    font-weight: bold;
+    animation: pulse 1.5s infinite;
+}
+
+@media (max-width: 768px) {
+    .repair-type-options {
+        grid-template-columns: 1fr;
+    }
+}
